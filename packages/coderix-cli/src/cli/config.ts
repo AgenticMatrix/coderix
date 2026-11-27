@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 import type { AppConfig } from '../types.js';
 import type { AgentEngine, MemorySettings } from '@coderix/core';
-import { detectProtocol } from '@coderix/core';
+import { detectProtocol, getMaxImagesPerRequest } from '@coderix/core';
 
 // ---------------------------------------------------------------------------
 // Settings types — matches ~/.coderix/settings.json format
@@ -107,6 +107,10 @@ export interface CoderSettings {
   auto_compact_enabled?: boolean;
   /** Ratio (0–1) at which auto-compaction triggers. Default 0.85 (85%). */
   compact_threshold?: number;
+  /** Maximum images replayed in one request (default 32). Older images become
+    * `[image_read]` text blocks. Requests are also capped at 48 MiB of base64
+    * image payload; 0 disables only the count cap. */
+  max_images_per_request?: number;
   /** Permission rules persisted to disk. */
   permissions?: {
     allow?: PermissionRuleEntry[];
@@ -338,5 +342,5 @@ export function loadConfig(): AppConfig {
     );
   }
 
-  return { cwd: process.cwd(), baseUrl, apiKey, model, modelId, provider: resolved.provider, protocol: resolved.protocol ?? detectProtocol(baseUrl), proxy, maxTokens, currency: resolved.currency, inputPrice: resolved.inputPrice ?? 0, outputPrice: resolved.outputPrice ?? 0, cacheReadPrice: resolved.cacheReadPrice ?? 0, maxContext: resolved.maxContext ?? 0, briefMode: settings.brief_mode ?? false, autoCompactEnabled: settings.auto_compact_enabled ?? true, compactThreshold: settings.compact_threshold ?? 0.85, thinkingMode: settings.thinking === 'auto' ? undefined : settings.thinking, thinkingBudgetTokens: settings.thinking_budget_tokens, theme: settings.theme, engine: settings.engine ?? 'coderix' };
+  return { cwd: process.cwd(), baseUrl, apiKey, model, modelId, provider: resolved.provider, protocol: resolved.protocol ?? detectProtocol(baseUrl), proxy, maxTokens, currency: resolved.currency, inputPrice: resolved.inputPrice ?? 0, outputPrice: resolved.outputPrice ?? 0, cacheReadPrice: resolved.cacheReadPrice ?? 0, maxContext: resolved.maxContext ?? 0, briefMode: settings.brief_mode ?? false, autoCompactEnabled: settings.auto_compact_enabled ?? true, compactThreshold: settings.compact_threshold ?? 0.85, maxImagesPerRequest: getMaxImagesPerRequest(settings), thinkingMode: settings.thinking === 'auto' ? undefined : settings.thinking, thinkingBudgetTokens: settings.thinking_budget_tokens, theme: settings.theme, engine: settings.engine ?? 'coderix' };
 }

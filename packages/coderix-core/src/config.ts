@@ -4,6 +4,7 @@ import { join, dirname, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import type { MemorySettings } from './memory/types.js';
+import { resolveMaxImagesPerRequest } from './core/image-limiter.js';
 
 // ── App config (inline definition — shared by all core consumers) ───────
 
@@ -38,6 +39,8 @@ export interface AppConfig {
   autoCompactEnabled: boolean;
   /** Ratio (0–1) at which auto-compaction triggers. Default 0.85. */
   compactThreshold: number;
+  /** Maximum images replayed in one request. Older images become [image_read]. */
+  maxImagesPerRequest: number;
   /** UI theme: "dark" (default) or "light". */
   theme?: string;
   /** Agent engine backing turns: the in-process Coderix engine or Claude Code. */
@@ -159,6 +162,11 @@ export interface CoderSettings {
   auto_compact_enabled?: boolean;
   /** Ratio (0–1) at which auto-compaction triggers. Default 0.85 (85%). */
   compact_threshold?: number;
+  /** Maximum number of images replayed to the model in one request (default 32).
+    * Older images are replaced with `[image_read]` text blocks so a screenshot-
+    * heavy session cannot grow the HTTP body without bound. Requests are also
+    * capped at 48 MiB of base64 image payload; 0 disables only the count cap. */
+  max_images_per_request?: number;
   /** Permission rules persisted to disk. */
   permissions?: {
     allow?: PermissionRuleEntry[];
@@ -334,6 +342,11 @@ export function getMaxToolConcurrency(settings?: CoderSettings): number {
   const val = settings?.max_tool_concurrency;
   if (typeof val === 'number' && val >= 1 && val <= 256) return val;
   return 32;
+}
+
+/** Resolve the per-request image cap from settings (default 32, 0 = unlimited). */
+export function getMaxImagesPerRequest(settings?: CoderSettings): number {
+  return resolveMaxImagesPerRequest(settings?.max_images_per_request);
 }
 
 // ---------------------------------------------------------------------------
@@ -562,7 +575,7 @@ function buildConfig(settings: CoderSettings, defaultName: string | undefined): 
     );
   }
 
-  return { cwd: process.cwd(), baseUrl, apiKey, model, modelId, provider: resolved.provider, protocol: resolved.protocol ?? detectProtocol(baseUrl), proxy, maxTokens, currency: resolved.currency, inputPrice: resolved.inputPrice ?? 0, outputPrice: resolved.outputPrice ?? 0, cacheReadPrice: resolved.cacheReadPrice ?? 0, maxContext: resolved.maxContext ?? 0, briefMode: settings.brief_mode ?? false, autoCompactEnabled: settings.auto_compact_enabled ?? true, compactThreshold: settings.compact_threshold ?? 0.85, thinkingMode: settings.thinking === 'auto' ? undefined : settings.thinking, thinkingBudgetTokens: settings.thinking_budget_tokens, engine: settings.engine ?? 'coderix' };
+  return { cwd: process.cwd(), baseUrl, apiKey, model, modelId, provider: resolved.provider, protocol: resolved.protocol ?? detectProtocol(baseUrl), proxy, maxTokens, currency: resolved.currency, inputPrice: resolved.inputPrice ?? 0, outputPrice: resolved.outputPrice ?? 0, cacheReadPrice: resolved.cacheReadPrice ?? 0, maxContext: resolved.maxContext ?? 0, briefMode: settings.brief_mode ?? false, autoCompactEnabled: settings.auto_compact_enabled ?? true, compactThreshold: settings.compact_threshold ?? 0.85, maxImagesPerRequest: getMaxImagesPerRequest(settings), thinkingMode: settings.thinking === 'auto' ? undefined : settings.thinking, thinkingBudgetTokens: settings.thinking_budget_tokens, engine: settings.engine ?? 'coderix' };
 }
 
 export function loadConfig(): AppConfig {

@@ -59,6 +59,17 @@ describe('toOpenAIMessages — inline images', () => {
     // No usable image → the text-only string form wins.
     expect(user.content).toBe('hi');
   });
+
+  it('caps images per request, keeping the newest ones', () => {
+    const messages: Message[] = [
+      { role: 'user', content: [imageBlock(), imageBlock(), imageBlock()] },
+    ];
+
+    const parts = toOpenAIMessages('', messages, 2)[0]!.content as Array<Record<string, any>>;
+
+    expect(parts.filter((p) => p.type === 'image_url')).toHaveLength(2);
+    expect(parts.some((p) => p.type === 'text' && p.text === '[image_read]')).toBe(true);
+  });
 });
 
 describe('toOpenAIMessages — images inside a tool_result', () => {

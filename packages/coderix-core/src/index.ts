@@ -256,7 +256,7 @@ export { runComputerUseMcpServer } from './mcp/builtin/computer-use-mcp/index.js
 export { runDemoMcpServer, createDemoMcpServer, DEMO_TOOLS } from './mcp/builtin/demo-mcp/index.js';
 
 // ── Config ─────────────────────────────────────────────────────────
-export { loadSettings, saveSettings, loadConfig, loadDesktopConfig, inferProvider, getMaxToolConcurrency, detectProtocol, resolvePermissionMode, resolveModelByName, platformDefaultWorkspaceDir, resolveDefaultWorkspaceDir } from './config.js';
+export { loadSettings, saveSettings, loadConfig, loadDesktopConfig, inferProvider, getMaxToolConcurrency, getMaxImagesPerRequest, detectProtocol, resolvePermissionMode, resolveModelByName, platformDefaultWorkspaceDir, resolveDefaultWorkspaceDir } from './config.js';
 export type {
   CoderSettings, AppConfig, ModelItem, ModelEntry, ModelPrice,
   WebSearchConfig, WebBridgeConfig, PermissionRuleEntry, AgentEngine, ResolvedModel,
@@ -286,6 +286,15 @@ export {
   isValidBase64Image,
 } from './utils/image-validation.js';
 export type { SupportedImageMediaType } from './utils/image-validation.js';
+export {
+  DEFAULT_MAX_IMAGES_PER_REQUEST,
+  DEFAULT_MAX_IMAGE_BASE64_BYTES_PER_REQUEST,
+  OMITTED_IMAGE_TEXT,
+  resolveMaxImagesPerRequest,
+  countRequestImages,
+  requestImageBase64Bytes,
+  limitRequestImages,
+} from './core/image-limiter.js';
 
 // ── SDK (shared message schema for @coderix/sdk & CLI --sdk) ────────
 export {

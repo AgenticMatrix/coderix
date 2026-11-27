@@ -6,6 +6,7 @@
   "brief_mode": false,
   "auto_compact_enabled": true,
   "compact_threshold": 0.85,
+  "max_images_per_request": 32,
   "language": "zh",
   "engine": "coderix",
   "default_permission_mode": "auto",

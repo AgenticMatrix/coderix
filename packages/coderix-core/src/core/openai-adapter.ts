@@ -21,6 +21,7 @@ import type {
 } from './types.js';
 import type { CallModelParams } from './query.js';
 import { normalizeMessagesForAPI } from './message-normalizer.js';
+import { limitRequestImages, DEFAULT_MAX_IMAGES_PER_REQUEST } from './image-limiter.js';
 import { isValidBase64Image } from '../utils/image-validation.js';
 import { stringifyForWire } from '../utils/text-truncation.js';
 
@@ -47,6 +48,9 @@ export interface CallModelConfig {
     * the connection but never streams — the same failure mode the compaction
     * summarizer defends against (see compactor.ts). Defaults to 120s; 0 disables. */
   idleTimeoutMs?: number;
+  /** Maximum number of images replayed in one request. Older images are
+    * replaced with `[image_read]` text blocks. Defaults to 32; 0 disables. */
+  maxImagesPerRequest?: number;
 }
 
 // ---------------------------------------------------------------------------
@@ -95,15 +99,18 @@ interface OpenAISSEChunk {
 export function toOpenAIMessages(
   system: string,
   messages: Array<{ role: string; content: string | ContentBlock[] }>,
+  maxImages: number = DEFAULT_MAX_IMAGES_PER_REQUEST,
 ): OpenAIMessage[] {
   const normalized = normalizeMessagesForAPI(messages);
+  // Bound the request size; newest images win, older ones become text.
+  const limited = limitRequestImages(normalized, maxImages);
   const result: OpenAIMessage[] = [];
 
   if (system) {
     result.push({ role: 'system', content: system });
   }
 
-  for (const msg of normalized) {
+  for (const msg of limited) {
     if (typeof msg.content === 'string') {
       result.push({ role: msg.role as 'user' | 'assistant', content: msg.content });
       continue;
@@ -298,7 +305,11 @@ export function createCallModelFromOpenAI(
     const url = /\/v\d+$/.test(openaiBase)
       ? `${openaiBase}/chat/completions`
       : `${openaiBase}/v1/chat/completions`;
-    const openaiMessages = toOpenAIMessages(system, messages);
+    const openaiMessages = toOpenAIMessages(
+      system,
+      messages,
+      config.maxImagesPerRequest ?? DEFAULT_MAX_IMAGES_PER_REQUEST,
+    );
     const openaiTools = tools.length > 0 ? toOpenAITools(tools) : [];
 
     const requestBody: Record<string, unknown> = {

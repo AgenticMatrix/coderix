@@ -54,4 +54,18 @@ describe('toAnthropicMessages — image sanitisation', () => {
     expect(blocks.some((b) => b.type === 'image')).toBe(false);
     expect(blocks.some((b) => b.type === 'text' && (b.text ?? '').includes('损坏'))).toBe(true);
   });
+
+  it('caps images per request, keeping the newest ones', () => {
+    const messages: Message[] = [
+      { role: 'user', content: [imageBlock(PNG_1X1), imageBlock(PNG_1X1), imageBlock(PNG_1X1)] },
+    ];
+
+    const { messages: apiMessages } = toAnthropicMessages(messages, 2);
+    const blocks = apiMessages.flatMap((m) =>
+      Array.isArray(m.content) ? m.content : [],
+    );
+
+    expect(blocks.filter((b) => b.type === 'image')).toHaveLength(2);
+    expect(blocks.some((b) => b.type === 'text' && b.text === '[image_read]')).toBe(true);
+  });
 });

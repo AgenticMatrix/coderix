@@ -17,6 +17,7 @@ import type {
 } from './types.js';
 import type { CallModelParams } from './query.js';
 import { normalizeMessagesForAPI } from './message-normalizer.js';
+import { limitRequestImages, DEFAULT_MAX_IMAGES_PER_REQUEST } from './image-limiter.js';
 import { detectProtocol } from '../config.js';
 import { isValidBase64Image } from '../utils/image-validation.js';
 import { normaliseSurrogates } from '../utils/text-truncation.js';
@@ -45,14 +46,18 @@ interface AnthropicRequest {
  */
 export function toAnthropicMessages(
   messages: Array<{ role: string; content: string | ContentBlock[] }>,
+  maxImages: number = DEFAULT_MAX_IMAGES_PER_REQUEST,
 ): AnthropicRequest {
   // Normalize messages before API conversion (merge, hoist, smoosh, pair repair)
   const normalized = normalizeMessagesForAPI(messages);
+  // Keep the request body bounded: only the newest `maxImages` images are sent,
+  // older ones become text placeholders.
+  const limited = limitRequestImages(normalized, maxImages);
 
   const systemParts: string[] = [];
   const apiMessages: Anthropic.MessageParam[] = [];
 
-  for (const m of normalized) {
+  for (const m of limited) {
     if (m.role === 'system') {
       const text = typeof m.content === 'string' ? m.content : '';
       if (text.trim()) systemParts.push(text);
@@ -195,13 +200,14 @@ export function createCallModelFromClient(
   client: Anthropic,
   model: string,
   defaultThinking?: Anthropic.MessageCreateParams['thinking'],
+  maxImages: number = DEFAULT_MAX_IMAGES_PER_REQUEST,
 ): (params: CallModelParams) => AsyncGenerator<StreamEvent | AssistantMessage> {
   return async function* (params: CallModelParams) {
     const { system, messages, tools, signal, cacheControl, thinking: thinkingConfig, maxTokens } = params;
 
     // Convert messages to Anthropic format
     const { system: extraSystem, messages: apiMessages } =
-      toAnthropicMessages(messages);
+      toAnthropicMessages(messages, maxImages);
 
     // Combine caller-provided system with extracted system messages
     const combinedSystem = [system, extraSystem]
@@ -533,5 +539,10 @@ export function createCallModel(
     baseURL: config.baseUrl,
     apiKey: config.apiKey,
   });
-  return createCallModelFromClient(client, model, resolveDefaultThinking(config, model));
+  return createCallModelFromClient(
+    client,
+    model,
+    resolveDefaultThinking(config, model),
+    config.maxImagesPerRequest,
+  );
 }

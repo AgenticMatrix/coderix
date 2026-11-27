@@ -26,7 +26,8 @@ import type { Protocol, ProtocolConverter, SseFrame } from './types.js';
 import { buildUpstreamUrl, headersFor } from './shared.js';
 import { stringifyForWire } from '../../../../../packages/coderix-core/src/utils/text-truncation.js';
 import { createMessagesToChatConverter } from './messages-to-chat.js';
-import { detectProtocol } from '../../../../../packages/coderix-core/src/config.js';
+import { detectProtocol, loadSettings, getMaxImagesPerRequest } from '../../../../../packages/coderix-core/src/config.js';
+import { limitRequestImages } from '../../../../../packages/coderix-core/src/core/image-limiter.js';
 
 type Json = Record<string, unknown>;
 
@@ -96,7 +97,13 @@ function extractApiKey(req: IncomingMessage): string {
   return '';
 }
 
-export function startProtocolGateway(): Server {
+export interface ProtocolGatewayOptions {
+  /** Override the per-request image cap (tests). When omitted, the current
+    * `max_images_per_request` setting is read for every request. */
+  maxImagesPerRequest?: number;
+}
+
+export function startProtocolGateway(options: ProtocolGatewayOptions = {}): Server {
   // One dispatcher for every upstream call, so the timeout overrides apply
   // instead of undici's 300s default (which killed long-thinking turns).
   const dispatcher = new Agent(upstreamTimeouts());
@@ -148,6 +155,17 @@ export function startProtocolGateway(): Server {
     }
 
     const apiKey = extractApiKey(req);
+    // The spawned Claude CLI replays every image in its transcript on each
+    // request, so a screenshot-heavy session can outgrow the provider's body
+    // limit. Apply the same per-request image cap as the in-process engine.
+    if (Array.isArray(body.messages)) {
+      const maxImages = options.maxImagesPerRequest ?? getMaxImagesPerRequest(loadSettings());
+      const limited = limitRequestImages(
+        body.messages as Array<{ role: string; content: string | Array<{ type: string }> }>,
+        maxImages,
+      );
+      if (limited !== body.messages) body = { ...body, messages: limited };
+    }
     // The upstream protocol is derived from the resolved base_url. An anthropic
     // upstream is relayed through unchanged (no conversion); an openai upstream
     // is converted anthropic → openai. In practice only openai models are routed
