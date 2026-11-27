@@ -298,7 +298,7 @@ if $LOCAL_INSTALL || $DESKTOP_INSTALL; then
   if $LOCAL_INSTALL; then
     echo ""
     echo -e "${CYAN}Building CLI...${NC}"
-    (cd "${REPO_DIR}" && npm run build 2>/dev/null || pnpm run build:cli 2>/dev/null || echo -e "${YELLOW}CLI build skipped (use: npm run dev:cli)${NC}")
+    (cd "${REPO_DIR}" && npm run build || echo -e "${YELLOW}CLI build failed — see errors above (retry with: npm run build)${NC}")
 
     echo ""
     echo -e "${CYAN}Linking coderix command globally...${NC}"
