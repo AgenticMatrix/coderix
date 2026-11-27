@@ -81,3 +81,20 @@ describe('StatusBar stats pills', () => {
     expect(render({ agentStatus: 'waiting' })).toContain('等待输入…');
   });
 });
+
+describe('StatusBar workspace pill', () => {
+  it('shows the folder name inline and the full path in the popover', () => {
+    const html = render({ workspacePath: '/Users/wang/codeagent/coderix_main' });
+    // Inline label is the last path segment; the dialog body is the full path.
+    expect(html).toContain('coderix_main');
+    expect(html).toContain('/Users/wang/codeagent/coderix_main');
+    // Display-only: no editable input, browse button, or confirm action.
+    expect(html).not.toContain('<input');
+    expect(html).not.toContain('浏览文件夹');
+  });
+
+  it('is absent when no workspace path was given', () => {
+    const html = render();
+    expect(html).not.toContain('工作区');
+  });
+});

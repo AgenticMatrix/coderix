@@ -343,6 +343,7 @@ export const en: Record<TranslationKey, string> = {
   'status.interrupted': 'Interrupted',
   'status.error': 'Error',
   'status.engine': 'Current agent engine',
+  'status.workspace': 'Workspace',
   'status.context': 'Context usage',
   'status.commands': 'K commands',
   'status.terminal': 'Terminal',

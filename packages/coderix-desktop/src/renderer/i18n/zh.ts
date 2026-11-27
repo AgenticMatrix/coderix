@@ -339,6 +339,7 @@ export const zh = {
   'status.interrupted': '已中断',
   'status.error': '错误',
   'status.engine': '当前智能体引擎',
+  'status.workspace': '工作区',
   'status.context': '上下文长度',
   'status.commands': 'K 命令',
   'status.terminal': '终端',

@@ -1205,6 +1205,19 @@ export function App(): React.ReactElement {
 
   const isEmpty = trajectoryCalls.length === 0;
 
+  // A started conversation owns its workspace: from the first message on (and
+  // while an existing transcript is still hydrating, so the editor doesn't
+  // flash on session switch) the composer's workspace editor is hidden and the
+  // path is only shown read-only in the status bar.
+  const conversationStarted = !isEmpty || loadingHistory;
+
+  // Drop the editor popup if it was still open when the first message went
+  // out, so no stale editor is left mounted for a path that can no longer
+  // change.
+  useEffect(() => {
+    if (conversationStarted) setWorkspaceOpen(false);
+  }, [conversationStarted]);
+
   // ── Agent status derivation ─────────────────────────────────────────────
   // `isStreaming` is the turn lifecycle: true from the user message until the
   // engine emits its terminal `done` (via stream:turnDone), so it stays true
@@ -1397,6 +1410,7 @@ export function App(): React.ReactElement {
           gitBranch: gitBranch || undefined,
           gitAhead: gitAhead || undefined,
           gitBehind: gitBehind || undefined,
+          workspacePath: projectPath || undefined,
           terminalOpen,
           onToggleTerminal: toggleTerminal,
           onOpenSettings: () => setSettingsOpen(true),
@@ -1492,132 +1506,138 @@ export function App(): React.ReactElement {
             />
           )}
 
-          {/* Workspace + model selector — side by side above the composer input */}
+          {/* Workspace + model selector — side by side above the composer input.
+              The workspace editor only exists before the conversation starts;
+              once it does, the path is fixed and lives in the status bar. */}
           <div ref={workspaceRef} className="relative flex items-center gap-3 pl-11 pr-6 pb-1">
-            <button
-              type="button"
-              onClick={toggleWorkspaceMenu}
-              className="inline-flex items-center gap-1.5 text-sm text-[var(--color-text-tertiary)] hover:text-[var(--color-text-primary)] transition-colors cursor-pointer max-w-full"
-              title={projectPath || t('workspace.chooseProject')}
-            >
-              <FolderOpen size={14} className="flex-shrink-0" />
-              <span className="truncate">{workspaceName}</span>
-              <ChevronDown size={12} className={`flex-shrink-0 transition-transform ${workspaceOpen ? 'rotate-180' : ''}`} />
-            </button>
+            {!conversationStarted && (
+              <>
+                <button
+                  type="button"
+                  onClick={toggleWorkspaceMenu}
+                  className="inline-flex items-center gap-1.5 text-sm text-[var(--color-text-tertiary)] hover:text-[var(--color-text-primary)] transition-colors cursor-pointer max-w-full"
+                  title={projectPath || t('workspace.chooseProject')}
+                >
+                  <FolderOpen size={14} className="flex-shrink-0" />
+                  <span className="truncate">{workspaceName}</span>
+                  <ChevronDown size={12} className={`flex-shrink-0 transition-transform ${workspaceOpen ? 'rotate-180' : ''}`} />
+                </button>
 
-            {workspaceOpen && (
-              <div className="absolute bottom-full left-11 mb-1 z-50 w-[min(500px,calc(100vw-4rem))] bg-[var(--color-bg-primary)] border border-[var(--color-separator)] rounded-[var(--radius-md)] shadow-lg overflow-hidden">
-                {/* Header — title + cancel/confirm */}
-                <div className="flex items-center justify-between px-3.5 py-1.5 border-b border-[var(--color-separator)]">
-                  <span className="text-xs font-semibold text-[var(--color-text-primary)]">{t('workspace.editTitle')}</span>
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => setWorkspaceOpen(false)}
-                      className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded text-[11px] font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-tertiary)] transition-colors"
-                    >
-                      <X size={13} />
-                      {t('common.cancel')}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleWorkspaceConfirm}
-                      disabled={!workspaceValue.trim()}
-                      className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded text-[11px] font-medium bg-[var(--color-bg-tertiary)] text-[var(--color-text-primary)] hover:bg-[var(--color-bg-quaternary)] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-                    >
-                      {workspaceExists === false ? (
-                        <>
-                          <FolderPlus size={13} />
-                          {t('workspace.create')}
-                        </>
-                      ) : (
-                        <>
-                          <Check size={13} />
-                          {t('common.confirm')}
-                        </>
-                      )}
-                    </button>
-                  </div>
-                </div>
-
-                {/* Body */}
-                <div className="p-3.5">
-                  {/* Path input + browse */}
-                  <div className="flex gap-1.5 items-center">
-                    <input
-                      ref={workspaceInputRef}
-                      className="flex-1 min-w-0 px-2.5 py-1.5 border border-[var(--color-separator)] rounded-[var(--radius-sm)] text-[13px] font-mono text-[var(--color-text-primary)] bg-[var(--color-bg-secondary)] outline-none focus:border-[var(--color-brand)] transition-colors"
-                      value={workspaceValue}
-                      onChange={(e) => {
-                        setWorkspaceValue(e.target.value);
-                        setWorkspaceQuery(e.target.value);
-                        setWorkspaceError('');
-                      }}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') { e.preventDefault(); void handleWorkspaceConfirm(); }
-                        else if (e.key === 'Escape') { setWorkspaceOpen(false); }
-                      }}
-                      placeholder={t('workspace.pathPlaceholder')}
-                      spellCheck={false}
-                    />
-                    <button
-                      type="button"
-                      onClick={handleWorkspaceBrowse}
-                      title={t('workspace.browseFolder')}
-                      className="flex items-center justify-center w-8 h-8 border border-[var(--color-separator)] rounded-[var(--radius-sm)] bg-[var(--color-bg-secondary)] text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-tertiary)] hover:text-[var(--color-text-primary)] transition-colors flex-shrink-0"
-                    >
-                      <FolderOpen size={14} />
-                    </button>
-                  </div>
-
-                  {/* Inline error */}
-                  {workspaceError && (
-                    <div className="mt-1.5 text-[11px] text-[var(--color-danger)]">{workspaceError}</div>
-                  )}
-
-                  {/* Recent projects */}
-                  {filteredRecentProjects.length > 0 && (
-                    <div className="pt-2 pb-0.5 text-[11px] font-semibold text-[var(--color-text-tertiary)]">{t('workspace.recentProjects')}</div>
-                  )}
-                  {filteredRecentProjects.length > 0 && (
-                    <div className="mt-1.5 flex flex-col gap-0.5 max-h-40 overflow-y-auto border border-[var(--color-separator)] rounded-[var(--radius-sm)] p-1 bg-[var(--color-bg-primary)]">
-                      {filteredRecentProjects.map((p) => (
+                {workspaceOpen && (
+                  <div className="absolute bottom-full left-11 mb-1 z-50 w-[min(500px,calc(100vw-4rem))] bg-[var(--color-bg-primary)] border border-[var(--color-separator)] rounded-[var(--radius-md)] shadow-lg overflow-hidden">
+                    {/* Header — title + cancel/confirm */}
+                    <div className="flex items-center justify-between px-3.5 py-1.5 border-b border-[var(--color-separator)]">
+                      <span className="text-xs font-semibold text-[var(--color-text-primary)]">{t('workspace.editTitle')}</span>
+                      <div className="flex items-center gap-1.5">
                         <button
-                          key={p}
                           type="button"
-                          onClick={() => {
-                            setWorkspaceValue(p);
-                            setWorkspaceQuery(p);
-                            setWorkspaceError('');
-                            workspaceInputRef.current?.focus();
-                          }}
-                          title={p}
-                          className={`flex items-center gap-1.5 px-2 py-1 rounded text-left text-xs leading-snug hover:bg-[var(--color-bg-secondary)] transition-colors w-full ${workspaceValue === p ? 'bg-[var(--color-brand-muted)]' : 'text-[var(--color-text-primary)]'}`}
+                          onClick={() => setWorkspaceOpen(false)}
+                          className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded text-[11px] font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-tertiary)] transition-colors"
                         >
-                          <Folder size={13} className="flex-shrink-0 text-[var(--color-text-tertiary)]" />
-                          <span className="font-medium whitespace-nowrap">{getFolderName(p)}</span>
-                          <span className="text-[var(--color-text-tertiary)] text-[10px] truncate flex-1 min-w-0">{p}</span>
-                          <span
-                            className="flex-shrink-0 w-[18px] h-[18px] flex items-center justify-center rounded text-[13px] text-[var(--color-text-tertiary)] hover:bg-[var(--color-danger-muted)] hover:text-[var(--color-danger)] transition-colors"
-                            title={t('workspace.removeFromHistory')}
-                            onClick={(e) => { e.stopPropagation(); void handleWorkspaceRemove(p); }}
-                          >
-                            ×
-                          </span>
+                          <X size={13} />
+                          {t('common.cancel')}
                         </button>
-                      ))}
+                        <button
+                          type="button"
+                          onClick={handleWorkspaceConfirm}
+                          disabled={!workspaceValue.trim()}
+                          className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded text-[11px] font-medium bg-[var(--color-bg-tertiary)] text-[var(--color-text-primary)] hover:bg-[var(--color-bg-quaternary)] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                        >
+                          {workspaceExists === false ? (
+                            <>
+                              <FolderPlus size={13} />
+                              {t('workspace.create')}
+                            </>
+                          ) : (
+                            <>
+                              <Check size={13} />
+                              {t('common.confirm')}
+                            </>
+                          )}
+                        </button>
+                      </div>
                     </div>
-                  )}
 
-                  {/* Tilde expansion preview */}
-                  {expandedWorkspaceValue !== workspaceValue && (
-                    <div className="mt-2 flex items-center gap-1.5 px-2.5 py-1.5 bg-[var(--color-bg-secondary)] rounded-[var(--radius-sm)] text-xs font-mono text-[var(--color-text-secondary)]">
-                      <Folder size={12} className="flex-shrink-0" />
-                      <span className="truncate">{expandedWorkspaceValue}</span>
+                    {/* Body */}
+                    <div className="p-3.5">
+                      {/* Path input + browse */}
+                      <div className="flex gap-1.5 items-center">
+                        <input
+                          ref={workspaceInputRef}
+                          className="flex-1 min-w-0 px-2.5 py-1.5 border border-[var(--color-separator)] rounded-[var(--radius-sm)] text-[13px] font-mono text-[var(--color-text-primary)] bg-[var(--color-bg-secondary)] outline-none focus:border-[var(--color-brand)] transition-colors"
+                          value={workspaceValue}
+                          onChange={(e) => {
+                            setWorkspaceValue(e.target.value);
+                            setWorkspaceQuery(e.target.value);
+                            setWorkspaceError('');
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') { e.preventDefault(); void handleWorkspaceConfirm(); }
+                            else if (e.key === 'Escape') { setWorkspaceOpen(false); }
+                          }}
+                          placeholder={t('workspace.pathPlaceholder')}
+                          spellCheck={false}
+                        />
+                        <button
+                          type="button"
+                          onClick={handleWorkspaceBrowse}
+                          title={t('workspace.browseFolder')}
+                          className="flex items-center justify-center w-8 h-8 border border-[var(--color-separator)] rounded-[var(--radius-sm)] bg-[var(--color-bg-secondary)] text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-tertiary)] hover:text-[var(--color-text-primary)] transition-colors flex-shrink-0"
+                        >
+                          <FolderOpen size={14} />
+                        </button>
+                      </div>
+
+                      {/* Inline error */}
+                      {workspaceError && (
+                        <div className="mt-1.5 text-[11px] text-[var(--color-danger)]">{workspaceError}</div>
+                      )}
+
+                      {/* Recent projects */}
+                      {filteredRecentProjects.length > 0 && (
+                        <div className="pt-2 pb-0.5 text-[11px] font-semibold text-[var(--color-text-tertiary)]">{t('workspace.recentProjects')}</div>
+                      )}
+                      {filteredRecentProjects.length > 0 && (
+                        <div className="mt-1.5 flex flex-col gap-0.5 max-h-40 overflow-y-auto border border-[var(--color-separator)] rounded-[var(--radius-sm)] p-1 bg-[var(--color-bg-primary)]">
+                          {filteredRecentProjects.map((p) => (
+                            <button
+                              key={p}
+                              type="button"
+                              onClick={() => {
+                                setWorkspaceValue(p);
+                                setWorkspaceQuery(p);
+                                setWorkspaceError('');
+                                workspaceInputRef.current?.focus();
+                              }}
+                              title={p}
+                              className={`flex items-center gap-1.5 px-2 py-1 rounded text-left text-xs leading-snug hover:bg-[var(--color-bg-secondary)] transition-colors w-full ${workspaceValue === p ? 'bg-[var(--color-brand-muted)]' : 'text-[var(--color-text-primary)]'}`}
+                            >
+                              <Folder size={13} className="flex-shrink-0 text-[var(--color-text-tertiary)]" />
+                              <span className="font-medium whitespace-nowrap">{getFolderName(p)}</span>
+                              <span className="text-[var(--color-text-tertiary)] text-[10px] truncate flex-1 min-w-0">{p}</span>
+                              <span
+                                className="flex-shrink-0 w-[18px] h-[18px] flex items-center justify-center rounded text-[13px] text-[var(--color-text-tertiary)] hover:bg-[var(--color-danger-muted)] hover:text-[var(--color-danger)] transition-colors"
+                                title={t('workspace.removeFromHistory')}
+                                onClick={(e) => { e.stopPropagation(); void handleWorkspaceRemove(p); }}
+                              >
+                                ×
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+
+                      {/* Tilde expansion preview */}
+                      {expandedWorkspaceValue !== workspaceValue && (
+                        <div className="mt-2 flex items-center gap-1.5 px-2.5 py-1.5 bg-[var(--color-bg-secondary)] rounded-[var(--radius-sm)] text-xs font-mono text-[var(--color-text-secondary)]">
+                          <Folder size={12} className="flex-shrink-0" />
+                          <span className="truncate">{expandedWorkspaceValue}</span>
+                        </div>
+                      )}
                     </div>
-                  )}
-                </div>
-              </div>
+                  </div>
+                )}
+              </>
             )}
 
             <ModelCascadePicker

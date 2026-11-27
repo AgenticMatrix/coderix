@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Bot, ArrowUp, ArrowDown, Database, GitBranch, Command, Terminal, Gauge, Timer, Sun, Moon, Settings } from 'lucide-react';
+import { Bot, ArrowUp, ArrowDown, Database, GitBranch, Command, Terminal, Gauge, Timer, Sun, Moon, Settings, FolderOpen, ChevronUp } from 'lucide-react';
 import { Badge, type BadgeProps } from './Badge';
 import { StatPill, type StatRow } from './StatPill';
 import { useT, formatRelativeTime, type TranslationKey } from '../../i18n/index.js';
@@ -46,6 +46,9 @@ export interface StatusBarProps {
   /** Git ahead/behind counts */
   gitAhead?: number;
   gitBehind?: number;
+  /** Absolute workspace directory of the active conversation. Read-only here —
+   *  clicking the pill only reveals the full path, it never edits it. */
+  workspacePath?: string;
   /** Agent status */
   agentStatus?: 'idle' | 'requesting' | 'thinking' | 'executing' | 'output' | 'compacting' | 'background' | 'waiting' | 'interrupted' | 'error';
   /** Whether the terminal panel is open */
@@ -110,6 +113,73 @@ const ENGINE_LABELS: Record<string, string> = {
   'claude-code': 'Claude Code',
 };
 
+/**
+ * Read-only workspace pill for the status bar. The inline label is the folder
+ * name; clicking opens a popover with the full absolute path. There is
+ * deliberately no input, browse button, or confirm action — the workspace of a
+ * started conversation is fixed, so the pill only *displays* the path.
+ */
+function WorkspacePill({ path }: { path: string }): React.ReactElement {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLSpanElement | null>(null);
+  const close = useCallback(() => setOpen(false), []);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') close();
+    };
+    const onPointerDown = (event: PointerEvent): void => {
+      if (!rootRef.current?.contains(event.target as Node)) close();
+    };
+    document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('pointerdown', onPointerDown);
+    };
+  }, [open, close]);
+
+  // Last path segment, tolerating both POSIX and Windows separators.
+  const folderName = path.split(/[\\/]/).pop() || path;
+
+  return (
+    <span ref={rootRef} className="relative inline-flex">
+      <button
+        type="button"
+        onClick={() => setOpen((prev) => !prev)}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        title={path}
+        className="inline-flex items-center gap-1 -mx-1 px-1 py-0.5 rounded whitespace-nowrap transition-colors cursor-pointer text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-bg-tertiary)]"
+      >
+        <FolderOpen size={12} className="text-[var(--color-text-tertiary)]" />
+        <span className="font-medium">{folderName}</span>
+        <ChevronUp
+          size={9}
+          className={`transition-transform ${open ? 'rotate-180' : ''} text-[var(--color-text-tertiary)]`}
+        />
+      </button>
+
+      {open && (
+        <div
+          role="dialog"
+          aria-label={t('status.workspace')}
+          className="absolute bottom-full left-0 mb-2 z-[60] w-80 rounded-[var(--radius-md)] bg-[var(--color-bg-primary)] border border-[var(--color-separator)] shadow-lg overflow-hidden"
+        >
+          <div className="px-3 py-2 border-b border-[var(--color-separator)] text-xs font-semibold text-[var(--color-text-primary)]">
+            {t('status.workspace')}
+          </div>
+          <div className="px-3 py-2 font-mono text-[11px] leading-relaxed text-[var(--color-text-secondary)] break-all select-text">
+            {path}
+          </div>
+        </div>
+      )}
+    </span>
+  );
+}
+
 export function StatusBar({
   engine,
   inputTokens,
@@ -128,6 +198,7 @@ export function StatusBar({
   gitBranch,
   gitAhead = 0,
   gitBehind = 0,
+  workspacePath,
   agentStatus = 'idle',
   terminalOpen = false,
   onToggleTerminal,
@@ -305,6 +376,14 @@ export function StatusBar({
             <Bot size={12} className="text-[var(--color-text-tertiary)]" />
             <span className="font-medium">{ENGINE_LABELS[engine] ?? engine}</span>
           </span>
+          <div className="w-px h-3 bg-[var(--color-separator)]" />
+        </>
+      )}
+
+      {/* Workspace — display only: click reveals the full path, never edits it */}
+      {workspacePath && (
+        <>
+          <WorkspacePill path={workspacePath} />
           <div className="w-px h-3 bg-[var(--color-separator)]" />
         </>
       )}
