@@ -184,7 +184,7 @@ export class QueryEngine {
 
   constructor(config: QueryEngineConfig) {
     this.config = {
-      maxTurns: 500,
+      maxTurns: 2000,
       contextBudget: DEFAULT_CONTEXT_BUDGET,
       compactThreshold: 0.85,
       model: 'deepseek-v4-pro',
