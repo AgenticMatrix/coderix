@@ -5,7 +5,7 @@
  *
  * Primary source is the registered `cad-harness` plugin dir (listed in
  * `~/.coderix/plugin-registry.json`, checked out under the agentstation hub at
- * `~/Documents/codeagent/agentstation_hub/plugins/cad/cad-harness`). The hub
+ * `~/Documents/codeagent/agentstudio-hub/plugins/cad/cad-harness`). The hub
  * checkout is the fallback when nothing is registered yet.
  *
  * Resolution order: registry → `CAD_HARNESS_PATH` env → hub checkout.

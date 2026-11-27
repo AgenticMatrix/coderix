@@ -5,7 +5,7 @@
  * render previews).
  *
  * The `blender-harness` plugin is self-contained and lives in the agentstation
- * hub (`~/Documents/codeagent/agentstation_hub/plugins/blender`). Resolution
+ * hub (`~/Documents/codeagent/agentstudio-hub/plugins/blender`). Resolution
  * order: registry → `BLENDER_PLUGIN_ROOT` env → hub checkout. Everything stays
  * overridable via env (`BLENDER_MCP_DIR` / `BLENDER_UV` / `BLENDER_MCP_HOST` /
  * `BLENDER_MCP_PORT`) so the integration isn't pinned to one machine.
