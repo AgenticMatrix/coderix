@@ -21,13 +21,38 @@ interface ToolDisplayConfig {
   content: (input: Record<string, unknown>, t: TFn) => string;
 }
 
-function truncate(text: string, max = 60): string {
+/**
+ * Coerce a tool-input value to display text.
+ *
+ * Tool inputs are model output, so the runtime type is whatever the model
+ * sent — not what the schema promised. `Listen`'s `duration` is a *number*
+ * (see tools/listen/schema.ts) while the card below treated it as a string:
+ * `truncate(240)` then evaluated `text.length`/`text.slice` on a number and
+ * threw "text.slice is not a function", which the ErrorBoundary turned into a
+ * full-screen crash. Every formatter here therefore goes through this helper.
+ */
+function toText(value: unknown): string {
+  if (typeof value === 'string') return value;
+  if (value === null || value === undefined) return '';
+  if (typeof value === 'number' || typeof value === 'boolean' || typeof value === 'bigint') {
+    return String(value);
+  }
+  try {
+    return JSON.stringify(value) ?? String(value);
+  } catch {
+    return String(value);
+  }
+}
+
+function truncate(value: unknown, max = 60): string {
+  const text = toText(value);
   if (!text) return '';
   if (text.length <= max) return text;
   return text.slice(0, max) + '…';
 }
 
-function truncatePath(path: string, max = 80): string {
+function truncatePath(value: unknown, max = 80): string {
+  const path = toText(value);
   if (!path) return '';
   if (path.length <= max) return path;
   const parts = path.split('/');
@@ -35,7 +60,8 @@ function truncatePath(path: string, max = 80): string {
   return `…/${parts[parts.length - 1]}`;
 }
 
-function basename(path: string): string {
+function basename(value: unknown): string {
+  const path = toText(value);
   const parts = path.split('/');
   return parts[parts.length - 1] || path;
 }
@@ -164,7 +190,14 @@ const toolConfigs: Record<string, ToolDisplayConfig> = {
   },
   listen: {
     name: 'Listen',
-    content: (i) => truncate((i.duration as string) || '', 20),
+    // `duration` is a number of seconds in the Listen schema; render "240s"
+    // rather than relying on the generic string path (which used to crash).
+    content: (i) => {
+      const seconds = i.duration;
+      return typeof seconds === 'number' && Number.isFinite(seconds)
+        ? `${seconds}s`
+        : truncate(seconds, 20);
+    },
   },
   enterplanmode: {
     name: 'Enter Plan Mode',
@@ -461,18 +494,22 @@ export function ToolRenderer({
     </div>
   );
 
-  const filePath =
+  const filePath = toText(
     (toolInput.file_path as string) ||
     (toolInput.notebook_path as string) ||
     (toolInput.path as string) ||
-    '';
+    '',
+  );
   const writeContent = typeof toolInput.content === 'string' ? toolInput.content : '';
-  const oldString = toolInput.old_string as string | undefined;
-  const newString = toolInput.new_string as string | undefined;
+  // Coerce rather than cast: these feed the line diff, which splits them.
+  const oldString =
+    toolInput.old_string == null ? undefined : toText(toolInput.old_string);
+  const newString =
+    toolInput.new_string == null ? undefined : toText(toolInput.new_string);
   const prompt = toolInput.prompt as string | undefined;
-  const taskSubject = (toolInput.subject as string) || (toolInput.activeForm as string) || '';
-  const taskDescription = toolInput.description as string || '';
-  const taskUpdateSubject = (toolMetadata?.subject as string) || taskSubject || '';
+  const taskSubject = toText(toolInput.subject || toolInput.activeForm || '');
+  const taskDescription = toText(toolInput.description || '');
+  const taskUpdateSubject = toText(toolMetadata?.subject || taskSubject || '');
   const oldStatus = toolMetadata?.oldStatus as string | undefined;
   const newStatus = toolMetadata?.status as string | undefined;
   const planContent = toolMetadata?.plan as string | undefined;
