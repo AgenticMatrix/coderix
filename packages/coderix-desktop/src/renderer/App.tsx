@@ -789,10 +789,12 @@ export function App(): React.ReactElement {
   // first message). That is exactly the "new conversation disappears when I
   // pick a new workspace folder" bug: it stayed hidden until an app restart.
   const switchToProject = useCallback(async (path: string) => {
-    setProjectPath(path);
-    // The main process now runs queries in the active session's own cwd, so
-    // without re-binding it the conversation would keep using its old
-    // workspace even though the label (and `currentWorkDir`) changed.
+    // Re-bind the conversation FIRST, then move the label. `projectPath` drives
+    // the title, the app panel and every skill/MCP lookup, so flipping it up
+    // front displayed the new directory while the conversation — and the next
+    // turn, which reads the session's own cwd — stayed in the old one. On
+    // failure the label must not move at all; a silent console.error here is what
+    // made that divergence invisible.
     const activeSid = useSessionStore.getState().currentSessionId;
     if (activeSid) {
       try {
@@ -802,9 +804,16 @@ export function App(): React.ReactElement {
         useSessionStore.getState().setSessionWorkDir(activeSid, path);
       } catch (err) {
         console.error('[App] Failed to re-bind session workspace:', err);
+        useUIStore.getState().addNotification({
+          type: 'error',
+          message: t('workspace.switchFailed'),
+          detail: err instanceof Error ? err.message : String(err),
+        });
+        return;
       }
     }
-  }, []);
+    setProjectPath(path);
+  }, [t]);
 
   const handleProjectSelect = useCallback(async () => {
     try {

@@ -242,4 +242,30 @@ describe('session visibility before the first disk write', () => {
     expect(resumed.title).toBe('登录鉴权排查');
     expect(resumed.titleSource).toBe('provider');
   });
+
+  it('keeps the live workspace when a reload races the meta write', async () => {
+    const manager = new SessionManager(false, 'unknown');
+    const session = manager.create({ title: '新对话', cwd: root });
+    manager.addMessage(session.id, { role: 'user', content: '参考图片建模' });
+    await manager.flush();
+
+    const switched = join(root, 'switched-workspace');
+    mkdirSync(switched, { recursive: true });
+
+    // The user picks a new workspace, then a reload lands while the meta write
+    // is still in flight. Re-adopting the on-disk `workDir` here used to revert
+    // the switch in memory: the next turn ran in the OLD directory while the UI
+    // (and, once the write landed, meta.json) showed the new one.
+    const pending = manager.setCwd(session.id, switched);
+    appendEntrySync(join(root, session.id, 'session.jsonl'), {
+      type: 'title',
+      title: '触发表落盘戳变化',
+    } as never);
+    const reloaded = manager.reload(session.id);
+    expect(reloaded?.cwd).toBe(switched);
+
+    await pending;
+    const restarted = new SessionManager(false, 'unknown');
+    expect(restarted.resume(session.id).cwd).toBe(switched);
+  });
 });

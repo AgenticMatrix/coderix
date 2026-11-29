@@ -360,13 +360,18 @@ export class SessionManager {
    * Bind a session to a working directory and persist it to meta.json so the
    * session reopens in that workspace when resumed later. Used to lazily mint a
    * conversation's hash subdir on the first message rather than on creation.
+   *
+   * Returns the meta write so callers can await it: the in-memory binding is
+   * instant, but a `reload()` that reads meta.json before this write lands
+   * would otherwise adopt the previous `workDir` and move the conversation
+   * back. See `reload`, which no longer overwrites a live `cwd`.
    */
-  setCwd(sessionId: string, cwd: string): void {
+  setCwd(sessionId: string, cwd: string): Promise<void> {
     const session = this.requireSession(sessionId);
     session.cwd = cwd;
     session.updatedAt = new Date();
     const dir = getSessionDir(session.id);
-    writeSessionMeta(dir, { workDir: cwd }).catch(() => {});
+    return writeSessionMeta(dir, { workDir: cwd });
   }
 
   /**
@@ -532,7 +537,13 @@ export class SessionManager {
     };
     cached.totalCost = Math.max(0, cached.totalCost, fresh.totalCost);
     cached.currency = fresh.currency;
-    cached.cwd = fresh.cwd;
+    // `cwd` is a live runtime binding, not transcript state: `setCwd` updates it
+    // in memory and persists it asynchronously. Re-adopting the on-disk value
+    // here reverts a just-finished workspace switch whenever a reload races that
+    // meta write — the next turn then runs in the OLD directory while the UI and
+    // meta.json show the new one (a run whose output nobody can find). Only fill
+    // it in when this process has no binding of its own yet.
+    if (!cached.cwd) cached.cwd = fresh.cwd;
     cached.model = fresh.model;
     cached.skills = fresh.skills;
     cached.mcpServers = fresh.mcpServers;

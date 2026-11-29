@@ -563,6 +563,20 @@ export function createIpcBridge(config: IpcBridgeConfig): IpcBridge {
     const sessionCwd = activeSession?.cwd ? resolve(activeSession.cwd) : '';
     const engineCwd = sessionCwd && existsSync(sessionCwd) ? sessionCwd : currentWorkDir;
 
+    // One line per turn: the resolved directory is otherwise invisible, and a
+    // mismatch (turn running in A while the UI/session say B) then only surfaces
+    // as "the agent wrote somewhere I can't see" — hours later. Also flag the
+    // case where the session we resolved isn't the one the renderer asked for.
+    if (sessionId && activeSession && activeSession.id !== sessionId) {
+      console.warn(
+        `[turn] session mismatch: renderer submitted ${sessionId}, running ${activeSession.id}`,
+      );
+    }
+    console.log(
+      `[turn] session=${activeSession?.id ?? '?'} cwd=${engineCwd}` +
+        (sessionCwd && engineCwd !== sessionCwd ? ` (fallback; session cwd ${sessionCwd} unusable)` : ''),
+    );
+
     // Resolve (or lazily build) the in-process engine bound to this session and
     // apply its per-session skill selection. The claude-code engine receives the
     // same list via `runClaudeCodeQuery`.
@@ -1798,7 +1812,11 @@ export function createIpcBridge(config: IpcBridgeConfig): IpcBridge {
     }
     const sessionId = payload?.sessionId;
     if (sessionId) {
-      sessionManager.setCwd(sessionId, nextCwd);
+      // Await the meta write: the renderer treats this call as "the switch is
+      // done" and submits in the new directory right away. Returning before the
+      // write landed let a reload() read the old workDir and move the very next
+      // turn back — the run then wrote into a directory the UI no longer showed.
+      await sessionManager.setCwd(sessionId, nextCwd);
       // Drop the cached per-session engine so the next submit rebuilds in the
       // new directory. A live stream is unaffected — its generator already
       // holds the old engine and finishes in the directory it started in.
@@ -1806,12 +1824,19 @@ export function createIpcBridge(config: IpcBridgeConfig): IpcBridge {
     } else {
       try {
         const activeId = sessionManager.getActive().id;
-        sessionManager.setCwd(activeId, nextCwd);
+        await sessionManager.setCwd(activeId, nextCwd);
         engineBySession.delete(activeId);
       } catch {
         // No active session yet — nothing to re-bind.
       }
     }
+    // Keep the main-process globals in step: `currentWorkDir` is the fallback
+    // for turns whose session has no cwd yet and what `session:create` binds a
+    // new conversation to. `project:set` is the only other writer, and switching
+    // a workspace does not go through it — leaving these stale meant a fresh
+    // conversation could still be parked on the previous directory.
+    currentWorkDir = nextCwd;
+    rememberProject(nextCwd);
     return { status: 'ok', cwd: nextCwd };
   });
 
