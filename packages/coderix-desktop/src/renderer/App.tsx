@@ -1285,9 +1285,9 @@ export function App(): React.ReactElement {
   }, [isStreaming, trajectoryCalls.length, error, interrupted, lastStopReason]);
 
   // ── Context window size for the status bar ───────────────────────────────
-  // Resolve the active model's max_context from settings. Models without an
-  // explicit max_context carry 0 (see settingsStore), so treat a non-positive
-  // value as "unknown" and fall back to the 512K default.
+  // Resolve the active model's max_context from settings. settingsStore
+  // normalizes a missing/zero window to 512K, so the value should always be
+  // positive; the 512K fallback only covers the moment before settings load.
   const contextMax = useMemo(() => {
     if (!settings) return 512 * 1024;
     const name = sessionModel ?? settings.defaultModel ?? '';

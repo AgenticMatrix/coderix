@@ -15,7 +15,7 @@ function cliTrigger(window: number, maxContext: number): number {
 describe('resolveAutoCompactWindow', () => {
   it('compensates the CLI reserves so 512K × 0.85 triggers at 85%', () => {
     const maxContext = 512_000;
-    const window = resolveAutoCompactWindow(maxContext, 0.85)!;
+    const window = resolveAutoCompactWindow(maxContext, 0.85);
 
     expect(window).toBe(468_200);
     expect(cliTrigger(window, maxContext)).toBe(Math.round(maxContext * 0.85));
@@ -23,14 +23,14 @@ describe('resolveAutoCompactWindow', () => {
 
   it('honours a custom ratio', () => {
     const maxContext = 512_000;
-    const window = resolveAutoCompactWindow(maxContext, 0.7)!;
+    const window = resolveAutoCompactWindow(maxContext, 0.7);
 
     expect(cliTrigger(window, maxContext)).toBe(Math.round(maxContext * 0.7));
   });
 
   it('never asks for a window above the configured context size', () => {
     const maxContext = 200_000;
-    const window = resolveAutoCompactWindow(maxContext, 0.85)!;
+    const window = resolveAutoCompactWindow(maxContext, 0.85);
 
     expect(window).toBe(200_000);
     expect(cliTrigger(window, maxContext)).toBe(167_000);
@@ -53,9 +53,14 @@ describe('resolveAutoCompactWindow', () => {
     );
   });
 
-  it('returns undefined when the model declares no context window', () => {
-    expect(resolveAutoCompactWindow(undefined, 0.85)).toBeUndefined();
-    expect(resolveAutoCompactWindow(0, 0.85)).toBeUndefined();
-    expect(resolveAutoCompactWindow(-1, 0.85)).toBeUndefined();
+  it('defaults to 512K when the model declares no context window', () => {
+    const maxContext = 512 * 1024;
+    const expected = resolveAutoCompactWindow(maxContext, 0.85);
+
+    expect(resolveAutoCompactWindow(undefined, 0.85)).toBe(expected);
+    expect(resolveAutoCompactWindow(0, 0.85)).toBe(expected);
+    expect(resolveAutoCompactWindow(-1, 0.85)).toBe(expected);
+    // An unknown window must still compact at 85%, not disable compaction.
+    expect(cliTrigger(expected, maxContext)).toBe(Math.round(maxContext * 0.85));
   });
 });

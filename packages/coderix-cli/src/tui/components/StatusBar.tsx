@@ -28,7 +28,7 @@ interface StatusBarProps {
   accumulatedCost: number;
   /** Currency symbol (default: $). */
   currency?: string;
-  /** Maximum context window size in tokens (default: 131072). */
+  /** Maximum context window size in tokens (default: 512K). */
   maxContext?: number;
   /** Auto-compact threshold ratio (0–1). Shows "X% until compact" warning. */
   compactThreshold?: number;
@@ -178,7 +178,9 @@ export const StatusBar = memo(function StatusBar({ model, agentPhase, isFrozen, 
     realUsage.inputTokens +
     realUsage.cacheReadInputTokens;
 
-  const contextMax = maxContext ?? 131072;
+  // Fall back to the app-wide default window (512K) when the engine hasn't
+  // reported one yet, so the gauge matches the actual compact threshold.
+  const contextMax = maxContext && maxContext > 0 ? maxContext : 512 * 1024;
 
   // Distance to auto-compact threshold (%) — shown when approaching
   const compactDistance = ctxTokens > 0 && compactThreshold

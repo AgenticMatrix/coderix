@@ -6,6 +6,30 @@ import { fileURLToPath } from 'node:url';
 import type { MemorySettings } from './memory/types.js';
 import { resolveMaxImagesPerRequest } from './core/image-limiter.js';
 
+// ── Context window defaults ────────────────────────────────────────────
+
+/**
+ * Default context window for every model that does not declare its own.
+ *
+ * 512K × the default 0.85 compact threshold ≈ 435K is where auto-compaction
+ * fires — the same window the desktop status bar shows when a model's
+ * `max_context` is missing. Centralising it keeps the in-process engine, the
+ * spawned Claude Code CLI, and the UI on the same budget so a model without an
+ * explicit window still compacts instead of growing unbounded.
+ */
+export const DEFAULT_MODEL_MAX_CONTEXT = 512 * 1024;
+
+/**
+ * Coerce a declared per-model context window into a usable budget. Missing,
+ * zero, or negative values fall back to {@link DEFAULT_MODEL_MAX_CONTEXT};
+ * explicit positive values are preserved.
+ */
+export function normalizeMaxContext(declared?: number): number {
+  return declared !== undefined && declared > 0
+    ? declared
+    : DEFAULT_MODEL_MAX_CONTEXT;
+}
+
 // ── App config (inline definition — shared by all core consumers) ───────
 
 export interface AppConfig {
@@ -575,7 +599,7 @@ function buildConfig(settings: CoderSettings, defaultName: string | undefined): 
     );
   }
 
-  return { cwd: process.cwd(), baseUrl, apiKey, model, modelId, provider: resolved.provider, protocol: resolved.protocol ?? detectProtocol(baseUrl), proxy, maxTokens, currency: resolved.currency, inputPrice: resolved.inputPrice ?? 0, outputPrice: resolved.outputPrice ?? 0, cacheReadPrice: resolved.cacheReadPrice ?? 0, maxContext: resolved.maxContext ?? 0, briefMode: settings.brief_mode ?? false, autoCompactEnabled: settings.auto_compact_enabled ?? true, compactThreshold: settings.compact_threshold ?? 0.85, maxImagesPerRequest: getMaxImagesPerRequest(settings), thinkingMode: settings.thinking === 'auto' ? undefined : settings.thinking, thinkingBudgetTokens: settings.thinking_budget_tokens, engine: settings.engine ?? 'coderix' };
+  return { cwd: process.cwd(), baseUrl, apiKey, model, modelId, provider: resolved.provider, protocol: resolved.protocol ?? detectProtocol(baseUrl), proxy, maxTokens, currency: resolved.currency, inputPrice: resolved.inputPrice ?? 0, outputPrice: resolved.outputPrice ?? 0, cacheReadPrice: resolved.cacheReadPrice ?? 0, maxContext: normalizeMaxContext(resolved.maxContext), briefMode: settings.brief_mode ?? false, autoCompactEnabled: settings.auto_compact_enabled ?? true, compactThreshold: settings.compact_threshold ?? 0.85, maxImagesPerRequest: getMaxImagesPerRequest(settings), thinkingMode: settings.thinking === 'auto' ? undefined : settings.thinking, thinkingBudgetTokens: settings.thinking_budget_tokens, engine: settings.engine ?? 'coderix' };
 }
 
 export function loadConfig(): AppConfig {

@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { ArrowLeft, ChevronDown, ExternalLink, Plus, Search, Trash2, X } from 'lucide-react';
 import {
   PROVIDER_CATALOG,
+  DEFAULT_MODEL_MAX_CONTEXT,
   getProviderModels,
   getProviderBaseUrl,
   getProviderCurrency,
@@ -25,7 +26,7 @@ const EMPTY_FIELDS: ModelConfig = {
   name: '',
   temperature: 0.7,
   maxTokens: 65536,
-  maxContext: 0,
+  maxContext: DEFAULT_MODEL_MAX_CONTEXT,
   topP: 1.0,
   cachePrice: 0,
   inputPrice: 0,
@@ -684,7 +685,7 @@ export default function ProviderEditor({ provider, isNew, onChange, onBack, onDe
                 min={1}
                 step={1000}
                 value={fields.maxContext}
-                onChange={(e) => patchFields({ maxContext: parseInt(e.target.value) || 0 })}
+                onChange={(e) => patchFields({ maxContext: parseInt(e.target.value) || DEFAULT_MODEL_MAX_CONTEXT })}
               />
             </label>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '8px' }}>

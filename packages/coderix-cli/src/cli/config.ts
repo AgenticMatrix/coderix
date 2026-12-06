@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 import type { AppConfig } from '../types.js';
 import type { AgentEngine, MemorySettings } from '@coderix/core';
-import { detectProtocol, getMaxImagesPerRequest } from '@coderix/core';
+import { detectProtocol, getMaxImagesPerRequest, normalizeMaxContext } from '@coderix/core';
 
 // ---------------------------------------------------------------------------
 // Settings types — matches ~/.coderix/settings.json format
@@ -342,5 +342,5 @@ export function loadConfig(): AppConfig {
     );
   }
 
-  return { cwd: process.cwd(), baseUrl, apiKey, model, modelId, provider: resolved.provider, protocol: resolved.protocol ?? detectProtocol(baseUrl), proxy, maxTokens, currency: resolved.currency, inputPrice: resolved.inputPrice ?? 0, outputPrice: resolved.outputPrice ?? 0, cacheReadPrice: resolved.cacheReadPrice ?? 0, maxContext: resolved.maxContext ?? 0, briefMode: settings.brief_mode ?? false, autoCompactEnabled: settings.auto_compact_enabled ?? true, compactThreshold: settings.compact_threshold ?? 0.85, maxImagesPerRequest: getMaxImagesPerRequest(settings), thinkingMode: settings.thinking === 'auto' ? undefined : settings.thinking, thinkingBudgetTokens: settings.thinking_budget_tokens, theme: settings.theme, engine: settings.engine ?? 'coderix' };
+  return { cwd: process.cwd(), baseUrl, apiKey, model, modelId, provider: resolved.provider, protocol: resolved.protocol ?? detectProtocol(baseUrl), proxy, maxTokens, currency: resolved.currency, inputPrice: resolved.inputPrice ?? 0, outputPrice: resolved.outputPrice ?? 0, cacheReadPrice: resolved.cacheReadPrice ?? 0, maxContext: normalizeMaxContext(resolved.maxContext), briefMode: settings.brief_mode ?? false, autoCompactEnabled: settings.auto_compact_enabled ?? true, compactThreshold: settings.compact_threshold ?? 0.85, maxImagesPerRequest: getMaxImagesPerRequest(settings), thinkingMode: settings.thinking === 'auto' ? undefined : settings.thinking, thinkingBudgetTokens: settings.thinking_budget_tokens, theme: settings.theme, engine: settings.engine ?? 'coderix' };
 }

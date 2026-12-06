@@ -13,6 +13,7 @@ import type { CoderSettings, ModelEntry, ModelItem } from './config.js';
 const getModelName = (m: string | ModelItem): string =>
   typeof m === 'string' ? m : m.name;
 import { inferProvider } from './config.js';
+import { normalizeMaxContext } from '@coderix/core';
 
 // ---------------------------------------------------------------------------
 // radioSelect — Simple terminal picker (arrow keys + Enter)
@@ -117,7 +118,9 @@ async function promptModelPricing(
   const inputPrice = parseFloat(await new Promise<string>(resolve => rl.question('  Input price (cache miss): ', resolve))) || 0;
   const cachePrice = parseFloat(await new Promise<string>(resolve => rl.question('  Cache read input price: ', resolve))) || 0;
   const outputPrice = parseFloat(await new Promise<string>(resolve => rl.question('  Output price: ', resolve))) || 0;
-  const maxContext = parseInt(await new Promise<string>(resolve => rl.question('  Max context tokens [1000000]: ', resolve)), 10) || 1000000;
+  const enteredMaxContext = parseInt(await new Promise<string>(resolve => rl.question('  Max context tokens [524288]: ', resolve)), 10);
+  // New models default to the app-wide 512K window when left blank.
+  const maxContext = normalizeMaxContext(enteredMaxContext);
   rl.close();
 
   return {

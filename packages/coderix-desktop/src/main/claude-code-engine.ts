@@ -687,14 +687,9 @@ async function* runClaudeCodeQueryOnce(
     : undefined;
   // The CLI silently skips proactive compaction for model ids it doesn't know
   // (any third-party model), so pin the configured window and an explicit
-  // auto-compact window. See `resolveAutoCompactWindow`.
+  // auto-compact window. Models without a declared window default to 512K (see
+  // `resolveAutoCompactWindow`) so compaction stays available.
   const autoCompactWindow = resolveAutoCompactWindow(maxContext, compactThreshold);
-  if (!autoCompactWindow) {
-    console.warn(
-      '[claude-code] model has no max_context configured — auto-compact stays unavailable ' +
-        '(the CLI assumes a 200K window for unknown model ids and will not compact proactively)',
-    );
-  }
   const options: Options = {
     cwd,
     permissionMode: sdkMode,

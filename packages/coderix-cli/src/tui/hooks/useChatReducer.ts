@@ -1089,7 +1089,9 @@ export function createInitialState(model: string, inputPrice = 0.5, outputPrice 
       inputPrice,
       outputPrice,
       cacheReadPrice,
-      maxContext: 0,
+      // Matches the app-wide default context window (512K); the engine
+      // overwrites this from config once the session hydrates.
+      maxContext: 512 * 1024,
       briefMode: false,
       autoCompactEnabled: true,
       compactThreshold: 0.85,

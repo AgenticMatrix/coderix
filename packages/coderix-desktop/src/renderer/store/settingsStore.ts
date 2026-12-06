@@ -3,6 +3,15 @@ import { getConfig, setConfig } from '../ipc-client.js';
 import type { PermissionMode, Theme } from './uiStore.js';
 import type { Language } from '../i18n/types.js';
 
+/** Context window used when a model doesn't declare one. Mirrors the
+ *  engine/CLI default (512K) so the settings UI, status bar, and auto-compact
+ *  all agree on the same budget. */
+export const DEFAULT_MODEL_MAX_CONTEXT = 512 * 1024;
+
+function normalizeMaxContext(value: number | undefined): number {
+  return value !== undefined && value > 0 ? value : DEFAULT_MODEL_MAX_CONTEXT;
+}
+
 // ---------------------------------------------------------------------------
 // UI-side settings shape (SettingsView tabs)
 // ---------------------------------------------------------------------------
@@ -133,7 +142,7 @@ function settingsToUI(config: CoderSettings): SettingsData {
               name: item.name,
               temperature: item.temperature ?? 0.7,
               maxTokens: item.max_tokens ?? entry.max_tokens ?? config.max_tokens ?? 65536,
-              maxContext: item.price?.max_context ?? 0,
+              maxContext: normalizeMaxContext(item.price?.max_context),
               topP: item.top_p ?? 1.0,
               cachePrice: item.price?.cache_read_input ?? 0,
               inputPrice: item.price?.input ?? 0,
@@ -178,7 +187,7 @@ function uiToSettings(data: SettingsData): Partial<CoderSettings> {
           input: m.inputPrice,
           output: m.outputPrice,
           cache_read_input: m.cachePrice,
-          max_context: m.maxContext,
+          max_context: normalizeMaxContext(m.maxContext),
           currency: m.currency,
           unit: m.unit,
           concurrency: m.concurrency,
@@ -286,7 +295,7 @@ export function toModelConfigs(names: string[], maxTokens = 65536, currency = 'U
     name,
     temperature: 0.7,
     maxTokens,
-    maxContext: 0,
+    maxContext: DEFAULT_MODEL_MAX_CONTEXT,
     topP: 1.0,
     cachePrice: 0,
     inputPrice: 0,

@@ -33,7 +33,7 @@ import type {
 import type { CoderSettings, ModelItem } from '../../../../packages/coderix-core/src/index.js';
 import { QueryEngine, SessionManager, PermissionMode, SkillRegistry, setSkillRegistry } from '../../../../packages/coderix-core/src/index.js';
 import type { QueryEngineEvent, AgentEngine, EventBus, ToolRequestEvent, SubAgentRecord, TaskLifecycleEvent } from '../../../../packages/coderix-core/src/index.js';
-import { loadSettings, saveSettings, loadDesktopConfig, writeSessionMeta, sessionDir, SESSIONS_DIR, releaseAllProcessLeases, testModelConnection, resolvePermissionMode, resolveModelByName, getAgentTranscript, saveAgentTranscript, loadPluginManifests, createCallModel, summarizeSessionTitle, platformDefaultWorkspaceDir, resolveDefaultWorkspaceDir, isValidBase64Image, isSupportedImageMediaType } from '../../../../packages/coderix-core/src/index.js';
+import { loadSettings, saveSettings, loadDesktopConfig, writeSessionMeta, sessionDir, SESSIONS_DIR, releaseAllProcessLeases, testModelConnection, resolvePermissionMode, resolveModelByName, getAgentTranscript, saveAgentTranscript, loadPluginManifests, createCallModel, summarizeSessionTitle, platformDefaultWorkspaceDir, resolveDefaultWorkspaceDir, isValidBase64Image, isSupportedImageMediaType, normalizeMaxContext } from '../../../../packages/coderix-core/src/index.js';
 import type { McpManager } from '../../../../packages/coderix-core/src/index.js';
 import { testMcpServer, getMcpConfig, addMcpConfig, removeServerPermanently, restoreServer, setSecret, clearServerSecrets } from '../../../../packages/coderix-core/src/index.js';
 import { runClaudeCodeQuery, getClaudeSessionId, getClaudeCumulativeUsage, loadClaudeSubagentTranscript } from './claude-code-engine.js';
@@ -543,10 +543,11 @@ export function createIpcBridge(config: IpcBridgeConfig): IpcBridge {
 
     // The claude-code engine needs the model's configured context window to
     // size its auto-compact threshold; fall back to the global default model's
-    // window when the session's own entry doesn't declare one.
-    const sessionModelMaxContext = sessionResolved?.maxContext ?? 0;
-    const sessionMaxContext =
-      sessionModelMaxContext > 0 ? sessionModelMaxContext : activeConfig.maxContext;
+    // window when the session's own entry doesn't declare one, and to the 512K
+    // app-wide default when neither does.
+    const sessionMaxContext = normalizeMaxContext(
+      sessionResolved?.maxContext ?? activeConfig.maxContext,
+    );
 
     // Remember the currency this session's prices are denominated in so a
     // reloaded session formats its persisted cost with the right symbol

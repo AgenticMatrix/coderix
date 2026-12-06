@@ -47,7 +47,7 @@
             "input": 0,
             "output": 0,
             "cache_read_input": 0,
-            "max_context": 1000000
+            "max_context": 524288
           }
         },
         {
@@ -59,7 +59,7 @@
             "input": 0,
             "output": 0,
             "cache_read_input": 0,
-            "max_context": 1000000
+            "max_context": 524288
           }
         }
       ]
@@ -78,7 +78,7 @@
             "input": 2,
             "output": 10,
             "cache_read_input": 1,
-            "max_context": 1000000
+            "max_context": 524288
           }
         }
       ]
@@ -98,7 +98,7 @@
             "input": 0,
             "output": 0,
             "cache_read_input": 0,
-            "max_context": 1000000
+            "max_context": 524288
           }
         },
         {
@@ -110,7 +110,7 @@
             "input": 0,
             "output": 0,
             "cache_read_input": 0,
-            "max_context": 1000000
+            "max_context": 524288
           }
         },
         {
@@ -122,7 +122,7 @@
             "input": 0,
             "output": 0,
             "cache_read_input": 0,
-            "max_context": 1000000
+            "max_context": 524288
           }
         },
         {
@@ -134,7 +134,7 @@
             "input": 0,
             "output": 0,
             "cache_read_input": 0,
-            "max_context": 1000000
+            "max_context": 524288
           }
         }
       ]
@@ -154,7 +154,7 @@
             "input": 0,
             "output": 0,
             "cache_read_input": 0,
-            "max_context": 1000000
+            "max_context": 524288
           }
         },
         {
@@ -166,7 +166,7 @@
             "input": 0,
             "output": 0,
             "cache_read_input": 0,
-            "max_context": 1000000
+            "max_context": 524288
           }
         },
         {
@@ -178,7 +178,7 @@
             "input": 0,
             "output": 0,
             "cache_read_input": 0,
-            "max_context": 1000000
+            "max_context": 524288
           }
         },
         {
@@ -190,7 +190,7 @@
             "input": 0,
             "output": 0,
             "cache_read_input": 0,
-            "max_context": 1000000
+            "max_context": 524288
           }
         },
         {
@@ -202,7 +202,7 @@
             "input": 0,
             "output": 0,
             "cache_read_input": 0,
-            "max_context": 1000000
+            "max_context": 524288
           }
         },
         {
@@ -214,7 +214,7 @@
             "input": 0,
             "output": 0,
             "cache_read_input": 0,
-            "max_context": 1000000
+            "max_context": 524288
           }
         }
       ]
@@ -233,7 +233,7 @@
             "input": 0,
             "output": 0,
             "cache_read_input": 0,
-            "max_context": 1000000
+            "max_context": 524288
           }
         },
         {
@@ -245,7 +245,7 @@
             "input": 0,
             "output": 0,
             "cache_read_input": 0,
-            "max_context": 1000000
+            "max_context": 524288
           }
         },
         {
@@ -257,7 +257,7 @@
             "input": 0,
             "output": 0,
             "cache_read_input": 0,
-            "max_context": 1000000
+            "max_context": 524288
           }
         },
         {
@@ -269,7 +269,7 @@
             "input": 0,
             "output": 0,
             "cache_read_input": 0,
-            "max_context": 1000000
+            "max_context": 524288
           }
         }
       ]
@@ -288,7 +288,7 @@
             "input": 0,
             "output": 0,
             "cache_read_input": 0,
-            "max_context": 1000000
+            "max_context": 524288
           }
         },
         {
@@ -300,7 +300,7 @@
             "input": 0,
             "output": 0,
             "cache_read_input": 0,
-            "max_context": 1000000
+            "max_context": 524288
           }
         },
         {
@@ -312,7 +312,7 @@
             "input": 0,
             "output": 0,
             "cache_read_input": 0,
-            "max_context": 1000000
+            "max_context": 524288
           }
         }
       ]
@@ -331,7 +331,7 @@
             "input": 0,
             "output": 0,
             "cache_read_input": 0,
-            "max_context": 1000000
+            "max_context": 524288
           }
         },
         {
@@ -343,7 +343,7 @@
             "input": 0,
             "output": 0,
             "cache_read_input": 0,
-            "max_context": 1000000
+            "max_context": 524288
           }
         },
         {
@@ -355,7 +355,7 @@
             "input": 0,
             "output": 0,
             "cache_read_input": 0,
-            "max_context": 1000000
+            "max_context": 524288
           }
         }
       ]
@@ -374,7 +374,7 @@
             "input": 0,
             "output": 0,
             "cache_read_input": 0,
-            "max_context": 1000000
+            "max_context": 524288
           }
         },
         {
@@ -386,7 +386,7 @@
             "input": 0,
             "output": 0,
             "cache_read_input": 0,
-            "max_context": 1000000
+            "max_context": 524288
           }
         },
         {
@@ -398,7 +398,7 @@
             "input": 0,
             "output": 0,
             "cache_read_input": 0,
-            "max_context": 1000000
+            "max_context": 524288
           }
         }
       ]
@@ -417,7 +417,7 @@
             "input": 0,
             "output": 0,
             "cache_read_input": 0,
-            "max_context": 1000000
+            "max_context": 524288
           }
         },
         {
@@ -429,7 +429,7 @@
             "input": 0,
             "output": 0,
             "cache_read_input": 0,
-            "max_context": 1000000
+            "max_context": 524288
           }
         }
       ]
@@ -448,7 +448,7 @@
             "input": 0,
             "output": 0,
             "cache_read_input": 0,
-            "max_context": 1000000
+            "max_context": 524288
           }
         },
         {
@@ -460,7 +460,7 @@
             "input": 0,
             "output": 0,
             "cache_read_input": 0,
-            "max_context": 1000000
+            "max_context": 524288
           }
         },
         {
@@ -472,7 +472,7 @@
             "input": 0,
             "output": 0,
             "cache_read_input": 0,
-            "max_context": 1000000
+            "max_context": 524288
           }
         },
         {
@@ -484,7 +484,7 @@
             "input": 0,
             "output": 0,
             "cache_read_input": 0,
-            "max_context": 1000000
+            "max_context": 524288
           }
         },
         {
@@ -496,7 +496,7 @@
             "input": 0,
             "output": 0,
             "cache_read_input": 0,
-            "max_context": 1000000
+            "max_context": 524288
           }
         },
         {
@@ -508,7 +508,7 @@
             "input": 0,
             "output": 0,
             "cache_read_input": 0,
-            "max_context": 1000000
+            "max_context": 524288
           }
         }
       ]
@@ -527,7 +527,7 @@
             "input": 0,
             "output": 0,
             "cache_read_input": 0,
-            "max_context": 1000000
+            "max_context": 524288
           }
         },
         {
@@ -539,7 +539,7 @@
             "input": 0,
             "output": 0,
             "cache_read_input": 0,
-            "max_context": 1000000
+            "max_context": 524288
           }
         },
         {
@@ -551,7 +551,7 @@
             "input": 0,
             "output": 0,
             "cache_read_input": 0,
-            "max_context": 1000000
+            "max_context": 524288
           }
         }
       ]
@@ -570,7 +570,7 @@
             "input": 0,
             "output": 0,
             "cache_read_input": 0,
-            "max_context": 1000000
+            "max_context": 524288
           }
         },
         {
@@ -582,7 +582,7 @@
             "input": 0,
             "output": 0,
             "cache_read_input": 0,
-            "max_context": 1000000
+            "max_context": 524288
           }
         },
         {
@@ -594,7 +594,7 @@
             "input": 0,
             "output": 0,
             "cache_read_input": 0,
-            "max_context": 1000000
+            "max_context": 524288
           }
         },
         {
@@ -606,7 +606,7 @@
             "input": 0,
             "output": 0,
             "cache_read_input": 0,
-            "max_context": 1000000
+            "max_context": 524288
           }
         }
       ]
