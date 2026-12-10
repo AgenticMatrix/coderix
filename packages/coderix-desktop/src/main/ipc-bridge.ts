@@ -1844,7 +1844,36 @@ export function createIpcBridge(config: IpcBridgeConfig): IpcBridge {
   ipcMain.handle(IPC_CHANNELS.PLUGINS_LIST, async () => {
     // File-based plugin manifests (global + project) → renderer plugin cards.
     try {
-      return await loadPluginManifests(currentWorkDir, { includeGlobal: true });
+      const records = await loadPluginManifests(currentWorkDir, { includeGlobal: true });
+      // Mirror agentstudio's `pluginIconFile()`: a manifest `icon` is file-backed
+      // only when it is a relative path resolving to a file *inside* the plugin
+      // root (no scheme, not absolute). The renderer can't read the plugin dir,
+      // so inline such files as a data URI; Lucide keys (`boxes`, `blender`, …),
+      // emojis and http/data URLs pass through untouched.
+      const ICON_MIME: Record<string, string> = {
+        svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg',
+        webp: 'image/webp', gif: 'image/gif', ico: 'image/x-icon',
+      };
+      return records.map((r) => {
+        let icon = r.icon;
+        if (icon && !/^(?:[a-z][a-z0-9+.-]*:|\/)/i.test(icon)) {
+          const root = resolve(r.root);
+          const abs = resolve(root, icon);
+          const rel = relative(root, abs);
+          const inside = rel !== '' && !rel.startsWith('..') && !isAbsolute(rel);
+          const mime = ICON_MIME[icon.toLowerCase().split('.').pop() ?? ''];
+          if (inside && mime) {
+            try {
+              if (statSync(abs).isFile()) {
+                icon = `data:${mime};base64,${readFileSync(abs).toString('base64')}`;
+              }
+            } catch {
+              // unreadable/missing asset — keep the raw value; renderer falls back
+            }
+          }
+        }
+        return { ...r, icon };
+      });
     } catch (err) {
       console.warn('[Coderix] plugins:list failed:', err instanceof Error ? err.message : err);
       return [];
