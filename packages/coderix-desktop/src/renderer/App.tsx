@@ -1330,7 +1330,7 @@ export function App(): React.ReactElement {
   // Top-right app toggle — shows the attached plugin's open affordance: CAD
   // reopens its 3D viewer, Blender launches natively tiled to the right.
   const appDisplayButton =
-    currentPluginId === 'blender-harness'
+    currentPluginId === 'blender' || currentPluginId === 'blender-harness'
       ? {
           icon: <img src={BLENDER_ICON} width={15} height={15} alt="" className="object-contain" />,
           title: t('nav.openBlender'),
@@ -1346,11 +1346,11 @@ export function App(): React.ReactElement {
               void window.coderixAPI?.freecad?.launch();
             },
           }
-        : currentPluginId === 'cad-harness' && activeApp === null
+        : (currentPluginId === 'cad' || currentPluginId === 'cad-harness') && activeApp === null
         ? {
             icon: <Boxes size={15} />,
             title: t('nav.openAppDisplay'),
-            onClick: () => setActiveAppId('cad-harness'),
+            onClick: () => setActiveAppId('cad'),
           }
         : currentPluginId === 'office-harness' && activeApp === null
         ? {

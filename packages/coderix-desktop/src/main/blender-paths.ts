@@ -4,9 +4,9 @@
  * stdio MCP server) and the addon's TCP endpoint (driven directly for live
  * render previews).
  *
- * The `blender-harness` plugin is self-contained and lives in the agentstation
- * hub (`~/Documents/codeagent/agentstudio-hub/plugins/blender`). Resolution
- * order: registry → `BLENDER_PLUGIN_ROOT` env → hub checkout. Everything stays
+ * The `blender` plugin is self-contained and lives in the agentstation hub
+ * (`~/Documents/codeagent/agentstudio-hub/plugins/blender`). Resolution order:
+ * registry → `BLENDER_PLUGIN_ROOT` env → hub checkout. Everything stays
  * overridable via env (`BLENDER_MCP_DIR` / `BLENDER_UV` / `BLENDER_MCP_HOST` /
  * `BLENDER_MCP_PORT`) so the integration isn't pinned to one machine.
  */
@@ -17,13 +17,21 @@ import path from 'node:path';
 import { readPluginRegistry } from '../../../../packages/coderix-core/src/plugins/registry.js';
 import { hubPluginDir, readPluginEnvValue } from './plugin-paths.js';
 
-/** The blender-harness plugin root: registry first, then env override, then hub. */
+/**
+ * The blender plugin root: registry first, then env override, then hub. The
+ * plugin was renamed `blender-harness` → `blender`; accept either the registry
+ * name or the directory basename, and ignore stale registry entries that point
+ * at a directory that no longer exists.
+ */
 export function resolveBlenderPluginRoot(): string {
   for (const entry of readPluginRegistry()) {
+    const base = path.basename(entry.path);
     const isBlender =
+      entry.name === 'blender' ||
       entry.name === 'blender-harness' ||
-      (path.basename(entry.path) === 'blender' && existsSync(path.join(entry.path, 'mcp', 'blender')));
-    if (isBlender) return entry.path;
+      base === 'blender' ||
+      (base === 'blender-harness' && existsSync(path.join(entry.path, 'mcp', 'blender')));
+    if (isBlender && existsSync(entry.path)) return entry.path;
   }
 
   const override = process.env.BLENDER_PLUGIN_ROOT?.trim();
@@ -87,7 +95,7 @@ export function resolveBlenderBin(): string {
 }
 
 /** Fixed preview render path — Blender is single-instance/single-scene, so all
- *  conversations share one preview image (mirrors blender-harness's shared workspace). */
+ *  conversations share one preview image (mirrors the blender plugin's shared workspace). */
 export function resolveBlenderPreviewPath(): string {
   const override = process.env.BLENDER_PREVIEW_PATH?.trim();
   if (override) return override;

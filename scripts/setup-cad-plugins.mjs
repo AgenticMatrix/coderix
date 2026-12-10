@@ -5,7 +5,7 @@
  * the plugin registry (no hardcoded cad_harness paths).
  *
  * Produces:
- *   ~/Documents/codeagent/agentstation_hub/plugins/cad/cad-harness/
+ *   ~/Documents/codeagent/agentstudio-hub/plugins/cad/
  *     plugin.json   prompt.md   .env   skills/*   mcp/cad-control/*
  * and appends the plugin to ~/.coderix/plugin-registry.json.
  *
@@ -40,7 +40,7 @@ function defaultCadSource() {
 const CAD_HARNESS_SRC = process.env.CAD_HARNESS_SRC ?? defaultCadSource();
 const PLUGIN_DIR =
   process.env.CAD_PLUGIN_DIR ??
-  path.join(HOME, 'Documents', 'codeagent', 'agentstation_hub', 'plugins', 'cad', 'cad-harness');
+  path.join(HOME, 'Documents', 'codeagent', 'agentstudio-hub', 'plugins', 'cad');
 const REGISTRY_PATH = path.join(HOME, '.coderix', 'plugin-registry.json');
 
 const EXCLUDES = new Set(['.DS_Store', '__pycache__', 'node_modules', '.git']);
@@ -94,7 +94,7 @@ console.log('[setup] copied mcp/cad-control');
 
 // ── 5. Manifest ─────────────────────────────────────────────────────────
 const manifest = {
-  name: 'cad-harness',
+  name: 'cad',
   version: '1.0.0',
   description: '对话式 CAD 生成',
   icon: 'boxes',
@@ -102,7 +102,7 @@ const manifest = {
   mcpServers: ['cad-control'],
   display: { kind: 'cad-viewer' },
   agent: {
-    agentType: 'cad-harness',
+    agentType: 'cad',
     whenToUse: '对话式 STEP-first 参数化 CAD 建模、检查与可视化。',
     permissionMode: 'auto',
     tools: ['*'],
@@ -141,15 +141,15 @@ if (!Array.isArray(registry.plugins)) registry.plugins = [];
 const already = registry.plugins.some((e) => {
   const p = typeof e === 'string' ? e : e && typeof e === 'object' ? e.path : undefined;
   const n = e && typeof e === 'object' ? e.name : undefined;
-  return p === PLUGIN_DIR || n === 'cad-harness';
+  return p === PLUGIN_DIR || n === 'cad' || n === 'cad-harness';
 });
 if (!already) {
-  registry.plugins.push({ name: 'cad-harness', path: PLUGIN_DIR });
+  registry.plugins.push({ name: 'cad', path: PLUGIN_DIR });
   mkdirSync(path.dirname(REGISTRY_PATH), { recursive: true });
   writeFileSync(REGISTRY_PATH, JSON.stringify(registry, null, 2) + '\n');
-  console.log(`[setup] registered cad-harness -> ${PLUGIN_DIR}`);
+  console.log(`[setup] registered cad -> ${PLUGIN_DIR}`);
 } else {
-  console.log('[setup] cad-harness already registered');
+  console.log('[setup] cad already registered');
 }
 
 // ── 7. Clear the stale auto-seeded manifest (now superseded by the registry) ──

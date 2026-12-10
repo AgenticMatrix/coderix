@@ -1,6 +1,6 @@
 /**
  * Shared plugin path helpers — the agentstation hub is where coderix's
- * self-contained plugins (cad-harness, blender-harness, …) live:
+ * self-contained plugins (cad, blender, …) live:
  *
  *   ~/Documents/codeagent/agentstudio-hub/plugins/<area>/<plugin>/
  *
@@ -27,7 +27,7 @@ function resolveHubPluginsDir(): string {
 
 export const HUB_PLUGINS_DIR = resolveHubPluginsDir();
 
-/** A default plugin dir under the hub, e.g. `hubPluginDir('cad', 'cad-harness')`. */
+/** A default plugin dir under the hub, e.g. `hubPluginDir('cad')`. */
 export function hubPluginDir(...segments: string[]): string {
   return path.join(HUB_PLUGINS_DIR, ...segments);
 }

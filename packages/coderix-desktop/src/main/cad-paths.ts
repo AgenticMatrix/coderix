@@ -1,12 +1,12 @@
 /**
- * CAD paths — resolve the cad-harness source locations reused by the "apps"
+ * CAD paths — resolve the cad plugin source locations reused by the "apps"
  * integration: the viewer runtime (for spawning the 3D viewer) and the Python
  * interpreter (for running the cad skill scripts).
  *
- * Primary source is the registered `cad-harness` plugin dir (listed in
+ * Primary source is the registered `cad` plugin dir (listed in
  * `~/.coderix/plugin-registry.json`, checked out under the agentstation hub at
- * `~/Documents/codeagent/agentstudio-hub/plugins/cad/cad-harness`). The hub
- * checkout is the fallback when nothing is registered yet.
+ * `~/Documents/codeagent/agentstudio-hub/plugins/cad`). The hub checkout is the
+ * fallback when nothing is registered yet.
  *
  * Resolution order: registry → `CAD_HARNESS_PATH` env → hub checkout.
  *
@@ -20,17 +20,22 @@ import path from 'node:path';
 import { readPluginRegistry } from '../../../../packages/coderix-core/src/plugins/registry.js';
 import { hubPluginDir, readPluginEnvValue } from './plugin-paths.js';
 
-/** The default hub checkout of the cad-harness plugin. */
+/** The default hub checkout of the cad plugin (`…/plugins/cad`). */
 function hubRoot(): string {
-  return hubPluginDir('cad', 'cad-harness');
+  return hubPluginDir('cad');
 }
 
-/** The cad-harness root: registered plugin first, then explicit override, then hub. */
+/**
+ * The cad plugin root: registered plugin first, then explicit override, then hub.
+ * The plugin dir was renamed `cad-harness` → `cad`; accept either the registry
+ * name or the directory basename, and ignore stale registry entries that point
+ * at a directory that no longer exists (so a renamed checkout still resolves).
+ */
 export function resolveCadHarnessRoot(): string {
   for (const entry of readPluginRegistry()) {
-    if (entry.name === 'cad-harness' || path.basename(entry.path) === 'cad-harness') {
-      return entry.path;
-    }
+    const base = path.basename(entry.path);
+    const isCad = entry.name === 'cad' || entry.name === 'cad-harness' || base === 'cad' || base === 'cad-harness';
+    if (isCad && existsSync(entry.path)) return entry.path;
   }
   const override = process.env.CAD_HARNESS_PATH?.trim();
   if (override) return override;
@@ -46,17 +51,17 @@ function skillsRoot(root: string): string {
   return isPluginLayout(root) ? path.join(root, 'skills') : path.join(root, 'claude_dir', 'skills');
 }
 
-/** cad-harness's vendored skills root — every skill is a subdir of it. */
+/** The cad plugin's vendored skills root — every skill is a subdir of it. */
 export function resolveCadSkillsRoot(): string {
   return skillsRoot(resolveCadHarnessRoot());
 }
 
-/** cad-harness's vendored `cad` skill (SKILL.md + scripts). */
+/** The cad plugin's vendored `cad` skill (SKILL.md + scripts). */
 export function resolveCadSkillDir(): string {
   return path.join(resolveCadSkillsRoot(), 'cad');
 }
 
-/** cad-harness's vendored `cad-viewer` skill (the 3D viewer runtime). */
+/** The cad plugin's vendored `cad-viewer` skill (the 3D viewer runtime). */
 export function resolveCadViewerDir(): string {
   return path.join(resolveCadSkillsRoot(), 'cad-viewer');
 }

@@ -21,6 +21,10 @@ const APP_ICONS: Record<string, LucideIcon> = {
 
 export function resolveAppIcon(key: string | null | undefined): LucideIcon | string {
   if (!key) return Boxes;
+  // Image sources render directly as <img>. The main process inlines a plugin's
+  // file-backed icon (e.g. `assets/cad.svg`) into a `data:` URI before it reaches
+  // the renderer; http(s)/file URLs are passed through as-is.
+  if (/^(data:|https?:|file:)/i.test(key)) return key;
   if (key === 'blender' || key === 'blender-harness') return BLENDER_ICON;
   if (key === 'freecad' || key === 'freecad-harness') return FREECAD_ICON;
   return APP_ICONS[key] ?? Boxes;

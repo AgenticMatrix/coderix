@@ -39,23 +39,23 @@ export { resolveAppIcon };
 
 export const APPS: AppDefinition[] = [
   {
-    id: 'cad-harness',
-    name: 'CAD Harness',
+    id: 'cad',
+    name: 'CAD',
     description: '对话式 CAD 生成',
     icon: 'boxes',
     skills: ['cad', 'cad-viewer'],
     mcpServers: ['cad-control'],
-    agentType: 'cad-harness',
+    agentType: 'cad',
     display: { kind: 'cad-viewer' },
   },
   {
-    id: 'blender-harness',
-    name: 'Blender Harness',
+    id: 'blender',
+    name: 'Blender',
     description: '对话式 Blender 建模',
     icon: 'blender',
     skills: [],
     mcpServers: ['blender'],
-    agentType: 'blender-harness',
+    agentType: 'blender',
     display: { kind: 'blender-viewer' },
   },
   {
